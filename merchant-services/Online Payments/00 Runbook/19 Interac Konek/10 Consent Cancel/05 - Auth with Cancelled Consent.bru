@@ -1,0 +1,68 @@
+meta {
+  name: 05 - Auth with Cancelled Consent
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{online_url}}/payments
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "captureMethod": "MANUAL",
+    "amount": 10000,
+    "currency": "CAD",
+    "isAmountFinal": true,
+    "merchant": {
+      "merchantSoftware": {
+        "companyName": "{{$randomCompanyName}}",
+        "productName": "{{$randomProduct}}",
+        "version": "5.x"
+      }
+    },
+    "initiatorType": "CARDHOLDER",
+    "accountOnFile": "NOT_STORED",
+    "paymentMethodType": {
+      "konek": {
+        "paymentConsentId": "{{konekConsentId}}"
+      }
+    },
+    "merchantOrderNumber": "{{merchantOrderNumber}}"
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+  
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+tests {
+  test("Request not approved", function() {
+    expect(res.body?.responseStatus).to.not.equal("SUCCESS");
+  });
+}
+
+docs {
+  Negative - payment against a cancelled consent must not be approved.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

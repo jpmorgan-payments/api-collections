@@ -1,0 +1,80 @@
+meta {
+  name: 03 - Auth-Capture (Now)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{online_url}}/payments
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "captureMethod": "NOW",
+    "amount": 10000,
+    "currency": "CAD",
+    "isAmountFinal": true,
+    "merchant": {
+      "merchantSoftware": {
+        "companyName": "{{$randomCompanyName}}",
+        "productName": "{{$randomProduct}}",
+        "version": "5.x"
+      }
+    },
+    "initiatorType": "CARDHOLDER",
+    "accountOnFile": "NOT_STORED",
+    "paymentMethodType": {
+      "konek": {
+        "paymentConsentId": "{{konekConsentId}}"
+      }
+    },
+    "merchantOrderNumber": "{{merchantOrderNumber}}"
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+  
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+script:post-response {
+  // Set transactionId to variable for further use (capture, refund, void, lookups)
+  if (res.body?.transactionId) {
+    bru.setVar("konekTransactionId", res.body.transactionId);
+  }
+  
+  // Set requestId to variable for further use
+  if (res.body?.requestId) {
+    bru.setVar("konekRequestId", res.body.requestId);
+  }
+}
+
+tests {
+  test("Transaction approved", function() {
+    expect(res.body.responseStatus).to.equal("SUCCESS");
+  });
+}
+
+docs {
+  Authorizes and captures the full consent amount in one call.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
