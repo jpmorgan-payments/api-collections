@@ -1,0 +1,99 @@
+meta {
+  name: 01 - Create Payment Consent (Mixed Cart EBP Daily)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{online_url_v1}}/payment-consents
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "locationId": "LOC123456",
+    "merchantOrderNumber": "{{merchantOrderNumber}}",
+    "amount": 3000,
+    "currency": "CAD",
+    "placementMode": "STANDARD",
+    "shipmentPreferenceTypeCode": "SINGLE",
+    "consentWorkflowName": "KONEK",
+    "softMerchant": {
+      "address": {
+        "countryCode": "CAN"
+      }
+    },
+    "orderItems": [
+      {
+        "unitPriceAmount": 400,
+        "paymentType": "SINGLE"
+      },
+      {
+        "unitPriceAmount": 2400,
+        "paymentType": "RECURRING",
+        "recurringInfo": {
+          "paymentAgreementExpiryDate": "2027-12-31T00:00:00Z",
+          "billingCyclesTotalCount": 5,
+          "paymentFrequencyCode": "DAY",
+          "capAmount": 3010,
+          "varianceAmount": 1,
+          "accountBillingIntervalDayCount": 1,
+          "recurringType": "EBP"
+        }
+      }
+    ],
+    "orderPayment": {
+      "fees": [
+        {
+          "feeDescriptionText": "Service fee",
+          "feeAmount": 200
+        }
+      ]
+    }
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+script:post-response {
+  // Store the consent id - every request in this folder uses it
+  if (res.body?.paymentConsent?.paymentConsentId) {
+    bru.setVar("konekConsentId", res.body.paymentConsent.paymentConsentId);
+  }
+}
+
+tests {
+  test("Consent created", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("paymentConsentId returned", function() {
+    expect(res.body.paymentConsent.paymentConsentId).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  Total `amount` = SINGLE item + RECURRING item + fee (400 + 2400 + 200 = 3000).
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

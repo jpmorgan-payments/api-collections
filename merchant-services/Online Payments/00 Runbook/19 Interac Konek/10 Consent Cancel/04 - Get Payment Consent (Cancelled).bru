@@ -1,0 +1,49 @@
+meta {
+  name: 04 - Get Payment Consent (Cancelled)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{online_url_v1}}/payment-consents/{{konekConsentId}}?consentType=KONEK
+  body: none
+  auth: inherit
+}
+
+params:query {
+  consentType: KONEK
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+script:pre-request {
+  // Generate GUID for requestId
+  bru.setVar("requestId", require("uuid").v4())
+}
+
+tests {
+  test("Consent retrieved", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Consent shows as cancelled", function() {
+    expect(JSON.stringify(res.body).toUpperCase()).to.include("CANCEL");
+  });
+}
+
+docs {
+  Consent status should now be cancelled.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

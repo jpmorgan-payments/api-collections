@@ -1,0 +1,70 @@
+meta {
+  name: 04 - Refund - Partial (60.00)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{online_url}}/refunds
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "amount": 6000,
+    "currency": "CAD",
+    "paymentMethodType": {
+      "transactionReference": {
+        "transactionReferenceId": "{{konekTransactionId}}"
+      }
+    },
+    "merchant": {
+      "merchantSoftware": {
+        "companyName": "{{$randomCompanyName}}",
+        "productName": "{{$randomProduct}}",
+        "version": "5.x"
+      }
+    }
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+script:post-response {
+  // Set requestId to variable for further use
+  if (res.body?.requestId) {
+    bru.setVar("konekRequestId", res.body.requestId);
+  }
+}
+
+tests {
+  test("Refund approved", function() {
+    expect(res.body.responseStatus).to.equal("SUCCESS");
+  });
+}
+
+docs {
+  First partial refund.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
