@@ -28,6 +28,13 @@ script:pre-request {
   bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
 }
 
+script:post-response {
+  const config = res.getBody()?.summarizedReportConfigurations?.[0];
+  if (config) {
+    bru.setVar("reportConfigId", config.reportConfigurationId);
+  }
+}
+
 docs {
   [Reporting API](https://developer.payments.jpmorgan.com/api/commerce/optimization-protection/reporting/reporting)
 }

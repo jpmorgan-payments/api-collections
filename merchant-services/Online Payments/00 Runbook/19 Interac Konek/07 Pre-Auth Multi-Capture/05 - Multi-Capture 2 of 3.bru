@@ -1,0 +1,62 @@
+meta {
+  name: 05 - Multi-Capture 2 of 3
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{online_url}}/payments/{{konekTransactionId}}/captures
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "amount": 3000,
+    "multiCapture": {
+      "multiCaptureSequenceNumber": 2,
+      "multiCaptureRecordCount": 3,
+      "isFinalCapture": false
+    }
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+script:post-response {
+  // Set requestId to variable for further use
+  if (res.body?.requestId) {
+    bru.setVar("konekRequestId", res.body.requestId);
+  }
+}
+
+tests {
+  test("Capture approved", function() {
+    expect(res.body.responseStatus).to.equal("SUCCESS");
+  });
+}
+
+docs {
+  Second shipment.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

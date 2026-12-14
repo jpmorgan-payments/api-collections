@@ -1,0 +1,38 @@
+meta {
+  name: 05 - Get Transaction by Transaction Id
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{online_url}}/payments/{{konekTransactionId}}
+  body: none
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+script:pre-request {
+  // Generate GUID for requestId
+  bru.setVar("requestId", require("uuid").v4())
+}
+
+tests {
+  test("Transaction found", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.body.transactionId).to.equal(bru.getVar("konekTransactionId"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

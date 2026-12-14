@@ -1,0 +1,96 @@
+meta {
+  name: 01 - Create Payment Consent (Recurring Top-Up)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{online_url_v1}}/payment-consents
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "locationId": "LOC123456",
+    "merchantOrderNumber": "{{merchantOrderNumber}}",
+    "amount": 2000,
+    "currency": "CAD",
+    "placementMode": "STANDARD",
+    "shipmentPreferenceTypeCode": "SINGLE",
+    "consentWorkflowName": "KONEK",
+    "softMerchant": {
+      "address": {
+        "countryCode": "CAN"
+      }
+    },
+    "orderItems": [
+      {
+        "unitPriceAmount": 2000,
+        "paymentType": "RECURRING",
+        "recurringInfo": {
+          "paymentAgreementExpiryDate": "2027-12-31T00:00:00Z",
+          "billingCyclesTotalCount": 12,
+          "paymentFrequencyCode": "MONTH",
+          "capAmount": 5000,
+          "varianceAmount": 2.5,
+          "dayOfMonth": 15,
+          "accountBillingIntervalDayCount": 30,
+          "recurringType": "TOP-UP"
+        }
+      }
+    ],
+    "orderPayment": {
+      "fees": [
+        {
+          "feeDescriptionText": "Service fee",
+          "feeAmount": 0
+        }
+      ]
+    }
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+script:post-response {
+  // Store the consent id - every request in this folder uses it
+  if (res.body?.paymentConsent?.paymentConsentId) {
+    bru.setVar("konekConsentId", res.body.paymentConsent.paymentConsentId);
+  }
+}
+
+tests {
+  test("Consent created", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("paymentConsentId returned", function() {
+    expect(res.body.paymentConsent.paymentConsentId).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  One RECURRING item with `recurringType: TOP-UP`, monthly.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

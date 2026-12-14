@@ -1,0 +1,54 @@
+meta {
+  name: 03 - Cancel Payment Consent
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{online_url_v1}}/payment-consents/{{konekConsentId}}/cancel?consentType=KONEK
+  body: json
+  auth: inherit
+}
+
+params:query {
+  consentType: KONEK
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+body:json {
+  {
+    "paymentConsentCancelReference": "{{merchantOrderNumber}}"
+  }
+}
+
+script:pre-request {
+  // Generate GUID for requestId and store it in a variable that could be used for other things (refund, void, sale, etc)
+  bru.setVar("requestId", require("uuid").v4())
+
+  // Generate merchantOrderNumber using UNIX timestamp and store in variable
+  bru.setVar("merchantOrderNumber", Math.floor(Date.now() / 1000));
+}
+
+tests {
+  test("Consent cancelled", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 204]);
+  });
+}
+
+docs {
+  Cancels the consent created in step 1.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

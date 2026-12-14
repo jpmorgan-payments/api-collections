@@ -1,0 +1,46 @@
+meta {
+  name: 05 - Get Transaction by Request Id
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{online_url}}/payments?requestIdentifier={{konekRequestId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  requestIdentifier: {{konekRequestId}}
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+script:pre-request {
+  // Generate GUID for requestId
+  bru.setVar("requestId", require("uuid").v4())
+}
+
+tests {
+  test("Transaction found by request id", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(JSON.stringify(res.body)).to.include(bru.getVar("konekTransactionId"));
+  });
+}
+
+docs {
+  Looks up the payment using the `requestId` stored by the payment call.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

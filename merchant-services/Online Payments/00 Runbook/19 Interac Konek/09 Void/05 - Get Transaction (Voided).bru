@@ -1,0 +1,45 @@
+meta {
+  name: 05 - Get Transaction (Voided)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{online_url}}/payments/{{konekTransactionId}}
+  body: none
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+script:pre-request {
+  // Generate GUID for requestId
+  bru.setVar("requestId", require("uuid").v4())
+}
+
+tests {
+  test("Transaction found", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Transaction is voided", function() {
+    expect(res.body.isVoid === true || res.body.transactionState === "VOIDED").to.be.true;
+  });
+}
+
+docs {
+  Confirms the payment is voided.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

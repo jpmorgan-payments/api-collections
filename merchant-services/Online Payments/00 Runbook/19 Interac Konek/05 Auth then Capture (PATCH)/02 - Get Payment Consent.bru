@@ -1,0 +1,49 @@
+meta {
+  name: 02 - Get Payment Consent
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{online_url_v1}}/payment-consents/{{konekConsentId}}?consentType=KONEK
+  body: none
+  auth: inherit
+}
+
+params:query {
+  consentType: KONEK
+}
+
+headers {
+  Content-Type: application/json
+  request-id: {{requestId}}
+  merchant-id: {{merchantId}}
+}
+
+auth:bearer {
+  token: {{auth-token}}
+}
+
+script:pre-request {
+  // Generate GUID for requestId
+  bru.setVar("requestId", require("uuid").v4())
+}
+
+tests {
+  test("Consent retrieved", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Response is for the consent created in this folder", function() {
+    expect(JSON.stringify(res.body)).to.include(bru.getVar("konekConsentId"));
+  });
+}
+
+docs {
+  Confirms the consent created in the previous step before it is used for a payment.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
